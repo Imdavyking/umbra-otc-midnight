@@ -1803,14 +1803,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@midnightntwrk/ledger-v9@npm:1.0.0":
-  version: 1.0.0
-  resolution: "@midnightntwrk/ledger-v9@npm:1.0.0"
-  checksum: 10c0/127d5e28349db98877db6e94fb1ca5b0481c2c58b0f2384bf9303b04bfda3145165b2ed2937ee49d5127d66e93c04dbb5d2f74100efeaeec3bbb02fdd04292a1
-  languageName: node
-  linkType: hard
-
-"@midnightntwrk/ledger-v9@npm:1.0.2, @midnightntwrk/ledger-v9@npm:^1.0.0, @midnightntwrk/ledger-v9@npm:^1.0.2":
+"@midnightntwrk/ledger-v9@npm:1.0.2":
   version: 1.0.2
   resolution: "@midnightntwrk/ledger-v9@npm:1.0.2"
   checksum: 10c0/f7abe23b92458e8edf6da1759fe65a6e6f7bd4b59b6cb017627d5a8aa112cd488a82bb50eb3f510430af62571daaa83ddf11e86c1c546be69bdf535c36cbbf68

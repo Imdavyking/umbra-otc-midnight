@@ -15,7 +15,8 @@
   "private": true,
   "resolutions": {
     "@midnight-ntwrk/compact-runtime/@midnight-ntwrk/onchain-runtime": "^0.3.0",
-    "@midnight-ntwrk/zswap": "4.0.0"
+    "@midnight-ntwrk/zswap": "4.0.0",
+    "@midnightntwrk/ledger-v9": "1.0.2"
   },
   "dependencies": {
     "@midnight-ntwrk/compact-runtime": "^0.21.0",
