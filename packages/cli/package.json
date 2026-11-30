@@ -8,7 +8,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "preview": "node dist/launcher/preview.js",
+    "launch": "node dist/launcher/launcher.js",
     "build": "rm -rf dist && tsc --project tsconfig.build.json",
     "lint": "eslint src"
   },

@@ -1,12 +1,16 @@
-// packages/cli/src/launcher/preview.ts  ->  built to packages/cli/dist/launcher/preview.js
+// packages/cli/src/launcher/launcher.ts  ->  built to packages/cli/dist/launcher/launcher.js
 //
 // HTLC launcher for Midnight (ledger 9), launched by the deploy script:
-//   node dist/launcher/preview.js new     deploy a new HTLC contract
-//   node dist/launcher/preview.js join    attach to an existing one (HTLC_ADDRESS=<addr>)
+//   node dist/launcher/launcher.js new      deploy a new HTLC contract
+//   node dist/launcher/launcher.js join     attach to an existing one (HTLC_ADDRESS=<addr>)
+//   node dist/launcher/launcher.js balance  sync the wallet and print its address and balances (submits nothing)
 //
 // Env:
-//   MIDNIGHT_NETWORK   local | preview (default) | preprod | custom
-//   WALLET_SEED        hex seed. If unset, a seed is created and kept in HTLC_STATE
+//   MIDNIGHT_NETWORK   local (default) | preview | preprod | custom
+//   MIDNIGHT_LOCAL_ROLE  genesis wallet used on `local`: ALICE (default) | BOB | CHARLIE | DAVE.
+//                      On `local`, WALLET_SEED is ignored (it would be unfunded) unless
+//                      MIDNIGHT_LOCAL_USE_WALLET_SEED=1.
+//   WALLET_SEED        hex seed (public networks). If unset, a seed is created and kept in HTLC_STATE
 //   HTLC_STATE         secrets file, default ~/.umbra-otc/<network>.json (mode 600, outside the repo)
 //   HTLC_ADDRESS       contract address for `join`
 //   HTLC_DEPLOY_ARGS   JSON array of constructor args for `new` (default []).
@@ -27,6 +31,7 @@ import { type EnvironmentConfiguration } from "@midnight-ntwrk/testkit-js";
 import { getConfig } from "./config.js";
 import {
   MidnightWalletProvider,
+  resolveWallet,
   syncWallet,
   waitForNightThenDust,
 } from "./wallet.js";
@@ -35,12 +40,12 @@ import {
   CompiledHtlcContract,
   ledger,
   zkConfigPath,
-} from '@umbra-otc/contract';
+} from "@umbra-otc/contract";
 
 // @ts-expect-error WebSocket global for the indexer's GraphQL subscriptions in Node
 globalThis.WebSocket = WebSocket;
 
-const NET = process.env["MIDNIGHT_NETWORK"] ?? "preview";
+const NET = process.env["MIDNIGHT_NETWORK"] ?? "local";
 process.env["MIDNIGHT_NETWORK"] = NET; // getConfig() reads it
 
 const logger = pino({
@@ -102,6 +107,22 @@ const envConfig: EnvironmentConfiguration = {
 
 function resolveSeed(s: State): string {
   const fromEnv = process.env["WALLET_SEED"]?.trim();
+  // The local `undeployed` devnet pre-funds fixed genesis wallets, so no faucet is needed.
+  // A WALLET_SEED meant for a public network would be empty here and the run would wait
+  // forever for funds, so it is ignored unless explicitly kept.
+  if (
+    NET === "local" &&
+    process.env["MIDNIGHT_LOCAL_USE_WALLET_SEED"] !== "1"
+  ) {
+    const role = (process.env["MIDNIGHT_LOCAL_ROLE"] ?? "ALICE").toUpperCase();
+    if (fromEnv) {
+      console.log(
+        `Ignoring WALLET_SEED on the local network; using the ${role} genesis wallet ` +
+          "(set MIDNIGHT_LOCAL_USE_WALLET_SEED=1 to use WALLET_SEED instead).",
+      );
+    }
+    return resolveWallet("local", role).secret.value;
+  }
   if (fromEnv) {
     if (!/^[0-9a-fA-F]+$/.test(fromEnv) || fromEnv.length % 2 !== 0) {
       throw new Error(
@@ -178,6 +199,10 @@ const printLedger = (l: unknown) =>
   );
 
 const mode = (process.argv[2] ?? "new").replace(/^--/, "");
+
+// DUST is 10^15 Specks.
+const fmtDust = (specks: bigint) =>
+  `${specks / 10n ** 15n}.${(specks % 10n ** 15n).toString().padStart(15, "0").slice(0, 6)}`;
 const s = load();
 let wallet: MidnightWalletProvider | undefined;
 
@@ -213,6 +238,26 @@ try {
       console.log(`CONTRACT ${pub.contractAddress}`);
       break;
     }
+    case "balance": {
+      // Read-only: sync and report. Unlike `new`, this never waits for funding or submits anything.
+      wallet = await MidnightWalletProvider.build(logger, envConfig, {
+        kind: "seed",
+        value: resolveSeed(s),
+      });
+      await wallet.start();
+      console.log(
+        `WALLET_ADDRESS ${String(wallet.unshieldedKeystore.getBech32Address())}`,
+      );
+      const state = await syncWallet(logger, wallet.wallet, 60 * 60_000);
+      const night = Object.entries(state.unshielded.balances).map(
+        ([token, v]) => `${token.slice(0, 8)}…: ${v}`,
+      );
+      console.log(
+        `UNSHIELDED_BALANCES ${night.length ? night.join(", ") : "none"}`,
+      );
+      console.log(`DUST ${fmtDust(state.dust.balance(new Date()))}`);
+      break;
+    }
     case "join": {
       const address = process.env["HTLC_ADDRESS"]?.trim() || s.contract;
       if (!address)
@@ -229,7 +274,7 @@ try {
       break;
     }
     default:
-      throw new Error(`Unknown mode '${mode}'. Use: new | join`);
+      throw new Error(`Unknown mode '${mode}'. Use: new | join | balance`);
   }
 } catch (e) {
   console.error("ERROR", e);

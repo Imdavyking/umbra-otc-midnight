@@ -21,14 +21,14 @@ const MIN_NODE = [22, 12];
  *  1. checks the environment (Linux/WSL, Node >= 22.12, `compact` installed)
  *  2. compiles packages/contracts/src/htlc.compact with the Compact CLI
  *  3. verifies the compile output, then builds the contracts, api and cli packages
- *  4. runs the CLI launcher (packages/cli/dist/launcher/preview.js) to deploy / join
+ *  4. runs the CLI launcher (packages/cli/dist/launcher/launcher.js) to deploy / join
  *
  * Only the HTLC contract is compiled. otc.compact and pool.compact are ignored.
  */
 class MidnightDeployer {
   constructor(
     deployMode = "new",
-    { skipCompile = false, address = "", network = "preview" } = {},
+    { skipCompile = false, address = "", network = "local" } = {},
   ) {
     this.projectRoot = path.resolve(__dirname, "..", "..");
     this.contractsDir = path.join(this.projectRoot, "packages", "contracts");
@@ -36,7 +36,7 @@ class MidnightDeployer {
     this.deployMode = deployMode; // 'new' or 'join'
     this.skipCompile = skipCompile;
     this.address = address; // contract address for 'join'
-    this.network = network; // local | preview | preprod | custom
+    this.network = network; // local (default) | preview | preprod | custom
   }
 
   /** Run a command and return a promise */
@@ -119,6 +119,63 @@ class MidnightDeployer {
     return problems;
   }
 
+  /**
+   * On `local`, make sure the node, indexer and proof server answer before spending minutes
+   * compiling. Any HTTP response counts as up; only a refused/timed-out connection is a failure.
+   */
+  async checkLocalStack() {
+    const proof = process.env.MIDNIGHT_PROOF_SERVER ?? "http://127.0.0.1:6300";
+    const post = (url, body) =>
+      fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(4000),
+      });
+    const probes = [
+      [
+        "node        http://127.0.0.1:9944",
+        () =>
+          post("http://127.0.0.1:9944", {
+            id: 1,
+            jsonrpc: "2.0",
+            method: "system_health",
+            params: [],
+          }),
+      ],
+      [
+        "indexer     http://127.0.0.1:8088",
+        () =>
+          post("http://127.0.0.1:8088/api/v4/graphql", {
+            query: "{ __typename }",
+          }),
+      ],
+      [
+        `proof server ${proof}`,
+        () => fetch(proof, { signal: AbortSignal.timeout(4000) }),
+      ],
+    ];
+    const down = [];
+    for (const [label, probe] of probes) {
+      try {
+        await probe();
+        console.log(`✅ ${label}`);
+      } catch {
+        console.log(`❌ ${label}`);
+        down.push(label.split(" http")[0].trim());
+      }
+    }
+    if (down.length > 0) {
+      console.error(
+        `\n❌ The local Midnight network is not reachable (${down.join(", ")}).\n` +
+          '   Start it first: see "Local network" in the README, or deploy elsewhere with\n' +
+          "   --network=preview.",
+      );
+      process.exit(1);
+    }
+    console.log("✅ Local network is up\n");
+  }
+
   /** Check the files the build and the ZK config providers need. */
   verifyArtifacts() {
     const out = path.join(this.contractsDir, "src", "managed", "htlc");
@@ -153,7 +210,7 @@ class MidnightDeployer {
     console.log("   corepack yarn workspace @umbra-otc/cli build");
     console.log("   📁 Working directory:", this.projectRoot, "\n");
     console.log(
-      `4️⃣ node dist/launcher/preview.js ${this.deployMode}   (MIDNIGHT_NETWORK=${this.network})`,
+      `4️⃣ node dist/launcher/launcher.js ${this.deployMode}   (MIDNIGHT_NETWORK=${this.network})`,
     );
     console.log("   📁 Working directory:", this.cliDir, "\n");
     console.log("💡 Run without --dry-run to execute these commands");
@@ -175,6 +232,11 @@ class MidnightDeployer {
         process.exit(1);
       }
       console.log("✅ All prerequisites met\n");
+
+      if (this.network === "local") {
+        console.log("🔍 Checking the local Midnight network...\n");
+        await this.checkLocalStack();
+      }
 
       console.log("📋 Steps:");
       console.log("   1. 🔨 Compile htlc.compact");
@@ -224,14 +286,14 @@ class MidnightDeployer {
       );
 
       // Step 4: the CLI launcher
-      const launcher = path.join(this.cliDir, "dist", "launcher", "preview.js");
+      const launcher = path.join(this.cliDir, "dist", "launcher", "launcher.js");
       if (!fs.existsSync(launcher)) {
         console.log("\n✅ Contract compiled and packages built.");
         console.log(
-          "⚠️  packages/cli/dist/launcher/preview.js was not produced by the build.",
+          `${launcher}⚠️  packages/cli/dist/launcher/launcher.js was not produced by the build.`,
         );
         console.log(
-          "   Check that packages/cli/src/launcher/preview.ts exists and that the",
+          "   Check that packages/cli/src/launcher/launcher.ts exists and that the",
         );
         console.log(
           "   cli tsconfig compiles src/ to dist/ (rootDir: src, outDir: dist).",
@@ -248,12 +310,19 @@ class MidnightDeployer {
         env.HTLC_ADDRESS = this.address || process.env.HTLC_ADDRESS;
       }
 
-      console.log(
-        "\nℹ️  The launcher syncs the wallet first. On a public network that can take a long time,",
-      );
-      console.log(
-        "   and a new wallet pauses until you fund it from the faucet it prints.",
-      );
+      if (this.network === "local") {
+        console.log(
+          "\nℹ️  Local network: the launcher uses a pre-funded genesis wallet (ALICE by default,",
+        );
+        console.log("   see MIDNIGHT_LOCAL_ROLE), so there is no faucet step.");
+      } else {
+        console.log(
+          "\nℹ️  The launcher syncs the wallet first. On a public network that can take a long time,",
+        );
+        console.log(
+          "   and a new wallet pauses until you fund it from the faucet it prints.",
+        );
+      }
 
       await this.runCommand(
         "node",
@@ -283,10 +352,11 @@ class MidnightDeployer {
         "   - `corepack yarn install` completed in the project root",
       );
       console.error(
-        "   - Your wallet has funds AND DUST on the target network",
+        "   - On local: the node, indexer and proof server are running (README: Local network)",
       );
+      console.error("   - On a public network: your wallet has funds AND DUST");
       console.error(
-        "   - WALLET_SEED is set in .env / your shell, or a new seed is created in ~/.umbra-otc/<network>.json\n",
+        "   - WALLET_SEED is set in .env / your shell, or a new seed is created in ~/.umbra-otc/<network>.json (ignored on local)\n",
       );
       process.exit(1);
     }
@@ -302,7 +372,7 @@ Usage:
   npm run deploy:new                     Same as above
   npm run deploy:join -- --address=<a>   Attach to an existing HTLC
   npm run deploy -- --skip-compile       Reuse the existing compile output
-  npm run deploy -- --network=<name>     local | preview (default) | preprod | custom
+  npm run deploy -- --network=<name>     local (default) | preview | preprod | custom
   npm run deploy -- --dry-run            Show what would be executed
   npm run deploy -- --help               Show this help message
 
@@ -310,21 +380,23 @@ What this does:
   1. Compiles packages/contracts/src/htlc.compact with the Compact CLI (${COMPACT_TOOLCHAIN})
   2. Verifies the compile output (contract/, keys/, zkir/)
   3. Builds the contracts, api and cli packages
-  4. Runs packages/cli/dist/launcher/preview.js to deploy/join
+  4. Runs packages/cli/dist/launcher/launcher.js to deploy/join
 
 Requirements:
   - Linux, macOS or WSL (the Compact compiler does not run in Windows shells)
   - Node.js ${MIN_NODE.join(".")}+ and \`corepack enable\`
   - The \`compact\` CLI with toolchain 0.36 installed (\`compact update 0.36\`)
   - A proof server reachable at MIDNIGHT_PROOF_SERVER (default http://127.0.0.1:6300)
-  - A wallet with funds and DUST on the target network
+  - local (default): a running local Midnight network (node 9944, indexer 8088, proof server 6300)
+  - public networks: a wallet with funds and DUST
 
 Environment variables:
-  - WALLET_SEED: hex wallet seed (copy .env.example to .env). If unset, a seed is
-    created and stored in ~/.umbra-otc/<network>.json
+  - WALLET_SEED: hex wallet seed for public networks (copy .env.example to .env). If unset,
+    a seed is created and stored in ~/.umbra-otc/<network>.json. Ignored on local, which
+    uses a genesis wallet (MIDNIGHT_LOCAL_ROLE=ALICE|BOB|CHARLIE|DAVE, default ALICE)
   - HTLC_DEPLOY_ARGS: JSON array of constructor args for a new deploy
   - HTLC_ADDRESS: contract address for join (or use --address=)
-  - MIDNIGHT_NETWORK: same as --network
+  - MIDNIGHT_NETWORK: same as --network (default local)
   (COMPACT_HOME is no longer used.)
 `);
   }
@@ -344,7 +416,7 @@ else if (args.includes("--new")) deployMode = "new";
 const deployer = new MidnightDeployer(deployMode, {
   skipCompile: args.includes("--skip-compile"),
   address: flagValue("address") ?? "",
-  network: flagValue("network") ?? process.env.MIDNIGHT_NETWORK ?? "preview",
+  network: flagValue("network") ?? process.env.MIDNIGHT_NETWORK ?? "local",
 });
 
 if (args.includes("--help") || args.includes("-h")) {

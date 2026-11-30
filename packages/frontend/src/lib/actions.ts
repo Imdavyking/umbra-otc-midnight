@@ -26,7 +26,8 @@ import { Transaction } from "@midnight-ntwrk/midnight-js-protocol/v9";
 import type { HtlcProviders } from "@umbra-otc/api";
 import type { BaseProviders, WalletAndProvider } from "./common-types";
 
-const NETWORK_ID = import.meta.env.VITE_NETWORK_ID ?? "preview";
+// "undeployed" is the local devnet; use "preview" for Midnight Preview.
+const NETWORK_ID = import.meta.env.VITE_NETWORK_ID || "undeployed";
 const COMPATIBLE_CONNECTOR_API_VERSION = "4.x";
 
 const toHex = (b: Uint8Array) =>

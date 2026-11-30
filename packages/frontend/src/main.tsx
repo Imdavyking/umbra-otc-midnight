@@ -10,7 +10,8 @@ import {
   type NetworkId,
 } from "@midnight-ntwrk/midnight-js-network-id";
 
-export const zkNetworkId = (import.meta.env.VITE_NETWORK_ID || "TestNet") as NetworkId;
+export const zkNetworkId = (import.meta.env.VITE_NETWORK_ID ||
+  "undeployed") as NetworkId;
 
 setNetworkId(zkNetworkId);
 
@@ -25,5 +26,5 @@ createRoot(document.getElementById("root") as Container).render(
         <App />
       </DeployedContractProvider>
     </MidnightWalletProvider>
-  </StrictMode>
+  </StrictMode>,
 );

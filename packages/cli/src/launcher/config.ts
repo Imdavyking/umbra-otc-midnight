@@ -12,25 +12,26 @@ export type NetworkConfig = {
   faucet: string;
 };
 
-// depends on docker config in compose.yml running
+// Needs a local Midnight network on these ports: node 9944, indexer 8088, proof server 6300
+// (see "Local network" in the README).
 export const LOCAL_CONFIG: NetworkConfig = {
-  networkId: 'undeployed',
-  indexer: 'http://127.0.0.1:8088/api/v4/graphql',
-  indexerWS: 'ws://127.0.0.1:8088/api/v4/graphql/ws',
-  node: 'http://127.0.0.1:9944',
-  nodeWS: 'ws://127.0.0.1:9944',
-  proofServer: process.env['MIDNIGHT_PROOF_SERVER'] ?? 'http://127.0.0.1:6300',
-  faucet: '',
+  networkId: "undeployed",
+  indexer: "http://127.0.0.1:8088/api/v4/graphql",
+  indexerWS: "ws://127.0.0.1:8088/api/v4/graphql/ws",
+  node: "http://127.0.0.1:9944",
+  nodeWS: "ws://127.0.0.1:9944",
+  proofServer: process.env["MIDNIGHT_PROOF_SERVER"] ?? "http://127.0.0.1:6300",
+  faucet: "",
 };
 
 export const PREVIEW_CONFIG: NetworkConfig = {
-  networkId: 'preview',
-  indexer: 'https://indexer.preview.midnight.network/api/v4/graphql',
-  indexerWS: 'wss://indexer.preview.midnight.network/api/v4/graphql/ws',
-  node: 'https://rpc.preview.midnight.network',
-  nodeWS: 'wss://rpc.preview.midnight.network',
-  proofServer: process.env['MIDNIGHT_PROOF_SERVER'] ?? 'http://127.0.0.1:6300',
-  faucet: 'https://midnight-tmnight-preview.nethermind.dev/',
+  networkId: "preview",
+  indexer: "https://indexer.preview.midnight.network/api/v4/graphql",
+  indexerWS: "wss://indexer.preview.midnight.network/api/v4/graphql/ws",
+  node: "https://rpc.preview.midnight.network",
+  nodeWS: "wss://rpc.preview.midnight.network",
+  proofServer: process.env["MIDNIGHT_PROOF_SERVER"] ?? "http://127.0.0.1:6300",
+  faucet: "https://midnight-tmnight-preview.nethermind.dev/",
 };
 
 // Preprod goes through Blockfrost. Blockfrost rejects every request without a
@@ -39,28 +40,41 @@ export const PREVIEW_CONFIG: NetworkConfig = {
 // BLOCKFROST_PROJECT_ID (set it in the gitignored repo-root .env.preprod) and
 // must never be written into a source file.
 function withBlockfrostKey(url: string, projectId: string): string {
-  const sep = url.includes('?') ? '&' : '?';
+  const sep = url.includes("?") ? "&" : "?";
   return `${url}${sep}project_id=${encodeURIComponent(projectId)}`;
 }
 
 // Built on demand rather than at import time so it sees the env that vitest
 // loads from .env.preprod.
 export function preprodConfig(): NetworkConfig {
-  const projectId = process.env['BLOCKFROST_PROJECT_ID']?.trim();
+  const projectId = process.env["BLOCKFROST_PROJECT_ID"]?.trim();
   if (!projectId) {
     throw new Error(
-      'BLOCKFROST_PROJECT_ID is not set. Add it to the repo-root .env.preprod ' +
-        '(gitignored) or export it in your shell.',
+      "BLOCKFROST_PROJECT_ID is not set. Add it to the repo-root .env.preprod " +
+        "(gitignored) or export it in your shell.",
     );
   }
   return {
-    networkId: 'preprod',
-    indexer: withBlockfrostKey('https://midnight-preprod.blockfrost.io/api/v0', projectId),
-    indexerWS: withBlockfrostKey('wss://midnight-preprod.blockfrost.io/api/v0/ws', projectId),
-    node: withBlockfrostKey('https://rpc.midnight-preprod.blockfrost.io', projectId),
-    nodeWS: withBlockfrostKey('wss://rpc.midnight-preprod.blockfrost.io', projectId),
-    proofServer: process.env['MIDNIGHT_PROOF_SERVER'] ?? 'http://127.0.0.1:6300',
-    faucet: 'https://midnight-tmnight-preprod.nethermind.dev/',
+    networkId: "preprod",
+    indexer: withBlockfrostKey(
+      "https://midnight-preprod.blockfrost.io/api/v0",
+      projectId,
+    ),
+    indexerWS: withBlockfrostKey(
+      "wss://midnight-preprod.blockfrost.io/api/v0/ws",
+      projectId,
+    ),
+    node: withBlockfrostKey(
+      "https://rpc.midnight-preprod.blockfrost.io",
+      projectId,
+    ),
+    nodeWS: withBlockfrostKey(
+      "wss://rpc.midnight-preprod.blockfrost.io",
+      projectId,
+    ),
+    proofServer:
+      process.env["MIDNIGHT_PROOF_SERVER"] ?? "http://127.0.0.1:6300",
+    faucet: "https://midnight-tmnight-preprod.nethermind.dev/",
   };
 }
 
@@ -70,29 +84,30 @@ export function preprodConfig(): NetworkConfig {
 // layered on top of it (vitest.config.ts). Built on demand so it sees that env.
 export function customConfig(): NetworkConfig {
   const required = [
-    'MIDNIGHT_NETWORK_ID',
-    'MIDNIGHT_NODE',
-    'MIDNIGHT_NODE_WS',
-    'MIDNIGHT_INDEXER',
-    'MIDNIGHT_INDEXER_WS',
+    "MIDNIGHT_NETWORK_ID",
+    "MIDNIGHT_NODE",
+    "MIDNIGHT_NODE_WS",
+    "MIDNIGHT_INDEXER",
+    "MIDNIGHT_INDEXER_WS",
   ] as const;
-  const value = (name: string): string | undefined => process.env[name]?.trim() || undefined;
+  const value = (name: string): string | undefined =>
+    process.env[name]?.trim() || undefined;
   const missing = required.filter((name) => value(name) === undefined);
   if (missing.length > 0) {
     throw new Error(
-      `MIDNIGHT_NETWORK=custom needs ${missing.join(', ')}. Set them in the repo-root ` +
-        '.env.custom (see .env.custom.example), in the file named by MIDNIGHT_ENV_FILE, ' +
-        'or in your shell.',
+      `MIDNIGHT_NETWORK=custom needs ${missing.join(", ")}. Set them in the repo-root ` +
+        ".env.custom (see .env.custom.example), in the file named by MIDNIGHT_ENV_FILE, " +
+        "or in your shell.",
     );
   }
   return {
-    networkId: value('MIDNIGHT_NETWORK_ID')!,
-    indexer: value('MIDNIGHT_INDEXER')!,
-    indexerWS: value('MIDNIGHT_INDEXER_WS')!,
-    node: value('MIDNIGHT_NODE')!,
-    nodeWS: value('MIDNIGHT_NODE_WS')!,
-    proofServer: value('MIDNIGHT_PROOF_SERVER') ?? 'http://127.0.0.1:6300',
-    faucet: value('MIDNIGHT_FAUCET') ?? '',
+    networkId: value("MIDNIGHT_NETWORK_ID")!,
+    indexer: value("MIDNIGHT_INDEXER")!,
+    indexerWS: value("MIDNIGHT_INDEXER_WS")!,
+    node: value("MIDNIGHT_NODE")!,
+    nodeWS: value("MIDNIGHT_NODE_WS")!,
+    proofServer: value("MIDNIGHT_PROOF_SERVER") ?? "http://127.0.0.1:6300",
+    faucet: value("MIDNIGHT_FAUCET") ?? "",
   };
 }
 
@@ -109,7 +124,7 @@ export function getConfig(): NetworkConfig {
       return customConfig();
     default:
       throw new Error(
-        `Unknown network: ${network}. Supported: 'preview', 'preprod', 'custom'.`,
+        `Unknown network: ${network}. Supported: 'local', 'preview', 'preprod', 'custom'.`,
       );
   }
 }

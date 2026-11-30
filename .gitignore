@@ -9,6 +9,8 @@ logs/*
 node_modules
 managed/
 .env
+.env.*
+!.env.example
 
 # Turbo
 **/.turbo

@@ -1,12 +1,29 @@
+// Connectivity check for a Blockfrost-hosted Midnight RPC endpoint.
+// Usage: BLOCKFROST_PROJECT_ID=<your key> node test.mjs
+//
+// The key is read from the environment and must never be written into this file.
+// (An earlier version of this file had a project key hardcoded and committed to a public
+// repo. Rotate that key in the Blockfrost dashboard.)
 import WebSocket from "ws";
-// wss://rpc.midnight-preview.blockfrost.io/?project_id=nightpreviewqfFw5hxjcfZXx6JnqFxWxAMwy1o530Rg
+
+const projectId = process.env.BLOCKFROST_PROJECT_ID?.trim();
+if (!projectId) {
+  console.error("Set BLOCKFROST_PROJECT_ID first.");
+  process.exit(1);
+}
+
 const ws = new WebSocket(
-  "wss://rpc.midnight-preview.blockfrost.io/?project_id=nightpreviewqfFw5hxjcfZXx6JnqFxWxAMwy1o530Rg"
+  `wss://rpc.midnight-preview.blockfrost.io/?project_id=${encodeURIComponent(projectId)}`,
 );
 ws.on("open", () => {
   console.log("OPEN");
   ws.send(
-    JSON.stringify({ jsonrpc: "2.0", id: 1, method: "system_chain", params: [] }),
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "system_chain",
+      params: [],
+    }),
   );
 });
 ws.on("message", (m) => {

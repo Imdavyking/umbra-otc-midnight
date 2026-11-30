@@ -51,20 +51,46 @@ packages/
 - **Node.js ≥ 22.12.** Midnight.js 5 packages are ESM-only.
 - **Yarn 4 via Corepack:** `corepack enable`, or prefix commands with `corepack yarn`.
 - **Compact toolchain 0.36** (language 0.28): install the `compact` CLI, then `compact update 0.36`.
-- **Docker** for the proof server.
-- **A network:** Preview (ledger 9) or a local `undeployed` network. **Preprod is not supported**: it stays on ledger 8, and a contract compiled with toolchain 0.36 will not deploy there.
+- **Docker** for the local network (node, indexer, proof server).
+- **A network:** a local `undeployed` network (**the default**) or Preview (ledger 9). **Preprod is not supported**: it stays on ledger 8, and a contract compiled with toolchain 0.36 will not deploy there.
 - [Lace Wallet](https://www.lace.io) for the frontend.
 
 ---
 
 ## 🛠️ Run it
 
-```bash
-# proof server (ledger 9)
-docker run -d --name proof-server -p 127.0.0.1:6300:6300 midnightntwrk/proof-server:9.0.0
+Deployment defaults to the **local** network. To use Preview instead, see
+[Deploy to Preview](#deploy-to-preview).
 
+### Local network
+
+You need a local Midnight network on these ports: node `9944`, indexer `8088`, proof server `6300`.
+Versions must match ledger 9 (see the [support matrix](https://docs.midnight.network/relnotes/support-matrix)):
+node `2.1.101`, indexer `4.4.101`, proof server `9.0.2`.
+
+Midnight's [`midnight-local-dev`](https://github.com/midnightntwrk/midnight-local-dev) runs all three,
+but its `standalone.yml` pins older images. Point it at the ledger 9 images, then start it:
+
+```bash
+git clone https://github.com/midnightntwrk/midnight-local-dev.git ~/midnight-local-dev
+cd ~/midnight-local-dev
+# only touch the `image:` lines
+sed -i '/image:/{s#indexer-standalone:[0-9.]*#indexer-standalone:4.4.101#;s#midnight-node:[0-9.]*#midnight-node:2.1.101#;s#proof-server:[0-9.]*#proof-server:9.0.2#}' standalone.yml
+git --no-pager diff --stat       # expect exactly 3 changed lines
+npm install && npm start         # leave this terminal running
+```
+
+Leave `npm start` running (it manages the containers, so stopping it may stop the network). Its own funding menu is built for an older
+ledger and can fail to sync against these images. You don't need it, because the CLI here uses a
+pre-funded genesis wallet (`ALICE` by default; set `MIDNIGHT_LOCAL_ROLE=BOB|CHARLIE|DAVE` for another).
+`WALLET_SEED` is ignored on local unless `MIDNIGHT_LOCAL_USE_WALLET_SEED=1`.
+
+`npm run deploy` checks that the three services answer before it compiles anything.
+
+### Install
+
+```bash
 corepack enable
-cp .env.example .env          # set WALLET_SEED and NETWORK_ID=preview
 corepack yarn install
 ```
 
@@ -76,9 +102,23 @@ corepack yarn workspace @umbra-otc/contract build
 corepack yarn workspace @umbra-otc/api build
 ```
 
-### Fund a wallet (Preview)
+### Deploy to Preview
 
-The faucet sends **tNIGHT to an unshielded address** (`mn_addr_preview1…`). It rejects shielded and DUST addresses. After the tNIGHT arrives, register it for DUST generation (in Lace: "Generate tDUST"), because every transaction, including a deploy, is paid in DUST.
+Preview needs a proof server on your machine, a funded wallet, and `--network=preview`:
+
+```bash
+docker run -d --name proof-server -p 127.0.0.1:6300:6300 \
+  midnightntwrk/proof-server:9.0.2 midnight-proof-server --port 6300
+cp .env.example .env          # WALLET_SEED, NETWORK_ID=preview (these two are used by generate-key / faucet)
+```
+
+Then fund the wallet (below) and run `npm run deploy -- --network=preview` (or `MIDNIGHT_NETWORK=preview`).
+`NETWORK_ID` in `.env` only affects `generate-key` and `faucet`; the network a deploy uses comes from
+`--network` or `MIDNIGHT_NETWORK`, and defaults to local.
+
+### Fund a wallet (Preview only)
+
+The local network needs no faucet. On Preview, the faucet sends **tNIGHT to an unshielded address** (`mn_addr_preview1…`). It rejects shielded and DUST addresses. After the tNIGHT arrives, register it for DUST generation (in Lace: "Generate tDUST"), because every transaction, including a deploy, is paid in DUST.
 
 ```bash
 cd packages/scripts
@@ -91,8 +131,10 @@ The faucet itself is a web page with a captcha: <https://faucet.preview.midnight
 
 ```bash
 cd packages/scripts
-npm run deploy -- --dry-run     # show what would run
-npm run deploy                  # compile, verify output, build, then launch the CLI if it is built
+npm run deploy -- --dry-run                    # show what would run
+npm run deploy                                 # local network (default)
+npm run deploy -- --network=preview            # Midnight Preview
+npm run balance                                # sync and print balances; submits nothing
 ```
 
 `deploy` compiles `htlc.compact`, checks that `contract/`, `keys/` and `zkir/` exist, and builds `contract` and `api`. It then starts the CLI. If `packages/cli` has not been built for the ledger 9 stack, it stops after the build and says so.
@@ -119,13 +161,13 @@ corepack yarn workspace @umbra-otc/contract test:compile    # compile first, the
 
 ## 🧰 Tech stack
 
-| Layer | Tech |
-| --- | --- |
-| Smart contract | Midnight Compact language 0.28 (toolchain 0.36) |
-| SDK | Midnight.js 5, wallet SDK 2 (`@midnightntwrk/wallet-sdk`) |
-| Wallet | Lace (frontend), wallet SDK (scripts and CLI) |
-| Frontend | React + TailwindCSS + Vite |
-| Chain | Midnight Preview (ledger 9) |
+| Layer          | Tech                                                      |
+| -------------- | --------------------------------------------------------- |
+| Smart contract | Midnight Compact language 0.28 (toolchain 0.36)           |
+| SDK            | Midnight.js 5, wallet SDK 2 (`@midnightntwrk/wallet-sdk`) |
+| Wallet         | Lace (frontend), wallet SDK (scripts and CLI)             |
+| Frontend       | React + TailwindCSS + Vite                                |
+| Chain          | Local devnet (default) or Midnight Preview (ledger 9)     |
 
 ---
 
@@ -134,7 +176,7 @@ corepack yarn workspace @umbra-otc/contract test:compile    # compile first, the
 - ✅ `htlc.compact` written for Compact 0.28 / toolchain 0.36
 - ✅ `@umbra-otc/api` builds against Midnight.js 5
 - ⚠️ Not yet run end to end: expect small fixes on the first compile and deploy
-- ⏳ `packages/cli`, `generate-key` and `balance` still use the old wallet packages and the retired `testnet-02` endpoints; they need porting to wallet SDK 2
+- ✅ `packages/cli`, `generate-key` and `balance` use wallet SDK 2
 - ⏳ `packages/frontend` has not been checked against Midnight.js 5 yet
 - **License**: MIT
 
