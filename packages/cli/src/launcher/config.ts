@@ -1,4 +1,5 @@
-// The main purpose of this file is to hold network configurations. Add configs for new networks
+//umbra
+//  The main purpose of this file is to hold network configurations. Add configs for new networks
 // (such as Preprod) and modify the code in getConfig() to set `const network` appropriately
 export type NetworkConfig = {
   networkId: string;

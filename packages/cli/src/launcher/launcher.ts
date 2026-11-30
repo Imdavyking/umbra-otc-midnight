@@ -215,6 +215,7 @@ try {
       const t0 = Date.now();
       logger.info("Deploying HTLC contract (proving can take a minute)...");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      console.log(`DEPLOY_ARGS ${JSON.stringify(args, (_k, v) => (typeof v === "bigint" ? v.toString() : v))}`);
       const deployed: any = await deployContract(
         p as any,
         {

@@ -13,7 +13,7 @@ try {
   process.loadEnvFile(path.resolve(__dirname, "..", "..", ".env"));
 } catch {}
 
-const COMPACT_TOOLCHAIN = "+0.36.1"; // Compact 0.36.x → language 0.28, runtime 0.21 (ledger 9)
+const COMPACT_TOOLCHAIN = "+0.36.0"; // Compact 0.36.x → language 0.28, runtime 0.21 (ledger 9)
 const MIN_NODE = [22, 12];
 
 /**

@@ -31,7 +31,7 @@ import CompactStandardLibrary;
 // same wallet submits the claim / refund transaction.
 //
 // NOTE: not compiled in the environment that produced this file — compile it with
-//  `compact compile +0.36.1` before relying on it.
+//  `compact compile +0.36.0` before relying on it.
 // ─────────────────────────────────────────────────────────────────────────────
 
 struct Lock {
