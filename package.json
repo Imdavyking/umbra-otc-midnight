@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "license": "MIT",
   "scripts": {
+    "postinstall": "rm -rf node_modules/@midnightntwrk/wallet-sdk-node-client/node_modules/bn.js node_modules/@polkadot/util/node_modules/bn.js",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
