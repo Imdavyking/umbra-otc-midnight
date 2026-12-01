@@ -38,22 +38,36 @@ const fromHex = (h: string) =>
 const findLace = (): Promise<InitialAPI> =>
   firstValueFrom(
     interval(100).pipe(
-      map(() => window.midnight?.mnLace),
+      map(() => {
+        const wallets = Object.values(window.midnight ?? {}) as InitialAPI[];
+        return (
+          wallets.find((w) => /lace/i.test(w.name ?? "")) ??
+          (wallets.length === 1 ? wallets[0] : undefined)
+        );
+      }),
       filter((api): api is InitialAPI => !!api),
       take(1),
       timeout({
-        first: 2_000,
+        first: 10_000,
         with: () =>
           throwError(
             () =>
               new Error(
-                "Could not find Midnight Lace wallet. Extension installed?",
+                `Could not find Midnight Lace wallet. Found: ${
+                  Object.values(window.midnight ?? {})
+                    .map((w: any) => w?.name)
+                    .join(", ") || "none"
+                }`,
               ),
           ),
       }),
     ),
   ).then((api) => {
-    if (!semver.satisfies(api.apiVersion, COMPATIBLE_CONNECTOR_API_VERSION)) {
+    if (
+      !semver.satisfies(api.apiVersion, COMPATIBLE_CONNECTOR_API_VERSION, {
+        includePrerelease: true,
+      })
+    ) {
       throw new Error(
         `Incompatible Lace connector: require '${COMPATIBLE_CONNECTOR_API_VERSION}', got '${api.apiVersion}'.`,
       );

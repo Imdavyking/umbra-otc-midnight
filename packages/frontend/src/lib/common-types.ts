@@ -12,6 +12,11 @@ export type WalletAndProvider = {
   providers: BaseProviders;
 };
 
+export type WalletAPI = {
+  wallet: ConnectedAPI;
+  coinPublicKey: string;
+  encryptionPublicKey: string;
+};
 
 import type { HtlcAPI } from "@umbra-otc/api";
 

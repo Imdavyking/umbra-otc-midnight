@@ -1,0 +1,99 @@
+{
+  "manifest-version": "1",
+  "compiler-version": "0.36.0",
+  "compiler-commit": "b5d9e4dfc532fe47011c4f6296e254f4853eb469",
+  "language-version": "0.28.0",
+  "runtime-version": "0.21.0",
+  "compiler": {
+    "type": "directory",
+    "contract-info.json": {
+      "type": "file",
+      "size": 6001,
+      "hash": "a91025dab748ef7e3dc9760250b247f16b7e31e828f77f9516a55175d92c9be0"
+    }
+  },
+  "contract": {
+    "type": "directory",
+    "index.d.ts": {
+      "type": "file",
+      "size": 4123,
+      "hash": "53826cfdd930410fec6d5eceb6b00e6aa11853b33d0176ff63f3be3ea3daf0c7"
+    },
+    "index.js": {
+      "type": "file",
+      "size": 108998,
+      "hash": "5613569faf3d07b3cc1b2916b6a11e101c501d9fff06a806a6e390d5de0690b8"
+    },
+    "index.js.map": {
+      "type": "file",
+      "size": 4037,
+      "hash": "896517277c344c4dc3a2e11812437b81a78041f1ae6f9bd22c4de9a8bce08dc4"
+    }
+  },
+  "zkir": {
+    "type": "directory",
+    "claim.bzkir": {
+      "type": "file",
+      "size": 3213,
+      "hash": "22cc8888a5a9198311194e55f06b7de2e8af6dc64eeefcc0033c48fa786d664f"
+    },
+    "claim.zkir": {
+      "type": "file",
+      "size": 11096,
+      "hash": "f7991ff533ed3643ca967478d7403f51f1e6b7f8424cee21745ecd909d293809"
+    },
+    "lock.bzkir": {
+      "type": "file",
+      "size": 2166,
+      "hash": "a06c84a11e4916ee7d7a790e4ba8203ffbe9e4497674107b4c3a00eb25a9fe23"
+    },
+    "lock.zkir": {
+      "type": "file",
+      "size": 7193,
+      "hash": "a925b4ee18d872675a50ead9841a9b2f6e45263afccead83a6399f9fcbddd8a5"
+    },
+    "refund.bzkir": {
+      "type": "file",
+      "size": 3093,
+      "hash": "80333dae067223010c0b60e68a869ef17f96af7c72ccc6fe89638d7051384b9b"
+    },
+    "refund.zkir": {
+      "type": "file",
+      "size": 10580,
+      "hash": "f827392d0d694780a2231c6b666435f6b822a6485a2788a2156a9ad3e137c1ca"
+    }
+  },
+  "keys": {
+    "type": "directory",
+    "claim.prover": {
+      "type": "file",
+      "size": 45096349,
+      "hash": "281a1d7fd281363c19fe4f95a35ce5ceb2e5516f646f2e31332988fd9633f2cc"
+    },
+    "claim.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "045259d77c981be5abfe307a3ddba971349930d09e41db92f59762f7093f65e5"
+    },
+    "lock.prover": {
+      "type": "file",
+      "size": 22550918,
+      "hash": "485114727362abae8d1b12b89c3a6f99e7e419de17a06d2ce0e5a1ee085872c8"
+    },
+    "lock.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "68a20ed7b9f53d1c5d99521bbf97dea2ccdbb80227538577a9e2aa5d91ebb2ea"
+    },
+    "refund.prover": {
+      "type": "file",
+      "size": 45096229,
+      "hash": "dfd34fccd41e6d76dcaed64e79ef140990947635773e98119b6ae298629ae9e3"
+    },
+    "refund.verifier": {
+      "type": "file",
+      "size": 2121,
+      "hash": "d542fa56457adc959223fa2c562dc9eb9e363dc48f57d398d373f0dcd6a26138"
+    }
+  }
+}

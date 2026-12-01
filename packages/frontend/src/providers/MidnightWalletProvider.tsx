@@ -54,7 +54,7 @@ type WalletAction =
 // Reducer
 function walletReducer(
   state: MidnightWalletState,
-  action: WalletAction
+  action: WalletAction,
 ): MidnightWalletState {
   switch (action.type) {
     case "CONNECT_START":
@@ -113,30 +113,29 @@ const MidnightWalletProvider = ({
     dispatch({ type: "CONNECT_START" });
 
     try {
-      const { wallet, uris, providers } = await initialWalletAndProviders();
+      const { wallet, providers } = await initialWalletAndProviders();
 
       if (!wallet) {
         throw new Error("Failed to initialize wallet");
       }
 
-      const walletStateData = await wallet.state();
+      const addrs = await wallet.getShieldedAddresses();
 
       dispatch({
         type: "CONNECT_SUCCESS",
         payload: {
-          address: walletStateData.address,
-          coinPublicKey: walletStateData.coinPublicKey,
+          address: addrs.shieldedAddress,
+          coinPublicKey: addrs.shieldedCoinPublicKey,
           providers,
           walletAPI: {
             wallet,
-            uris,
-            coinPublicKey: walletStateData.coinPublicKey,
-            encryptionPublicKey: walletStateData.encryptionPublicKey,
+            coinPublicKey: addrs.shieldedCoinPublicKey,
+            encryptionPublicKey: addrs.shieldedEncryptionPublicKey,
           },
         },
       });
 
-      logger?.info(`Wallet connected successfully ${walletStateData.address}`);
+      logger?.info(`Wallet connected successfully ${addrs.shieldedAddress}`);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Failed to initialize wallet";
