@@ -1,0 +1,48 @@
+# Dependencies (Vercel installs fresh)
+node_modules
+**/node_modules
+.yarn/cache
+.yarn/install-state.gz
+.yarn/unplugged
+.yarn/build-state.yml
+.pnp.*
+
+# Local build output (Vercel rebuilds)
+**/dist
+**/build
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+
+# Workspaces the frontend doesn't need
+packages/cli
+packages/scripts
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs & local junk
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+
+# Editor / tooling
+.vscode
+.idea
+.git
+
+# Tests
+**/test
+**/tests
+**/*.test.ts
+**/*.spec.ts
