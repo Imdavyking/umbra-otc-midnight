@@ -2,7 +2,13 @@ import { useState, type ReactNode } from "react";
 import { toast } from "react-toastify";
 import { errMsg } from "../lib/utils";
 
-export const Card = ({ title, children }: { title: string; children: ReactNode }) => (
+export const Card = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
   <section className="border rounded-2xl p-5 bg-white shadow-sm">
     <h3 className="text-lg font-semibold mb-3">{title}</h3>
     <div className="space-y-3">{children}</div>
@@ -46,6 +52,7 @@ export function ActionButton({
           await run();
           toast.success(done ?? "Done");
         } catch (e) {
+          console.error(e); // full stack trace for debugging
           toast.error(errMsg(e));
         } finally {
           setBusy(false);

@@ -32,8 +32,8 @@ export default function ContractGate<K extends ContractKind>({
         {slot.status === "joining"
           ? "Joining contract…"
           : slot.error
-          ? `Could not join: ${slot.error}`
-          : "Enter the deployed contract address to join."}
+            ? `Could not join: ${slot.error}`
+            : "Enter the deployed contract address to join."}
       </p>
       <div className="flex gap-2">
         <input
@@ -44,7 +44,7 @@ export default function ContractGate<K extends ContractKind>({
         />
         <button
           disabled={!addr.trim() || slot.status === "joining"}
-          onClick={() => dep.join(kind, addr)}
+          onClick={() => dep.join(addr)}
           className="px-5 py-2 rounded-lg bg-indigo-700 text-white font-semibold disabled:opacity-50"
         >
           Join

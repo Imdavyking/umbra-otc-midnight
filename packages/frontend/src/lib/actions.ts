@@ -128,11 +128,90 @@ export const initialWalletAndProviders =
     return { wallet, providers };
   };
 
-// Must be >= 16 chars. Replace with real UI / wallet-derived secret.
+// ---------------------------------------------------------------------------
+// Private-state password: auto-generated, persisted in localStorage, no UI
+// ---------------------------------------------------------------------------
+
+const MIN_PASSWORD_LENGTH = 16;
+const GENERATED_PASSWORD_LENGTH = 32;
+const PASSWORD_STORAGE_KEY = `umbra:private-state-password:${NETWORK_ID}`;
+
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DIGITS = "0123456789";
+const SPECIAL = "!@#$%^&*-_+=?";
+const ALL_CHARS = LOWER + UPPER + DIGITS + SPECIAL;
+
+// Unbiased random integer in [0, max) using rejection sampling.
+const randomInt = (max: number): number => {
+  const limit = Math.floor(0x100000000 / max) * max;
+  const buf = new Uint32Array(1);
+  do {
+    crypto.getRandomValues(buf);
+  } while (buf[0] >= limit);
+  return buf[0] % max;
+};
+
+const randomChar = (set: string): string => set[randomInt(set.length)];
+
+const generatePassword = (): string => {
+  // Guarantee one character from every class, fill the rest from all classes.
+  const chars = [
+    randomChar(LOWER),
+    randomChar(UPPER),
+    randomChar(DIGITS),
+    randomChar(SPECIAL),
+  ];
+  while (chars.length < GENERATED_PASSWORD_LENGTH) {
+    chars.push(randomChar(ALL_CHARS));
+  }
+  // Fisher-Yates shuffle so the guaranteed characters aren't always first.
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+};
+
+// Mirrors the library rule: min length + at least 3 of 4 character classes.
+const isValidPassword = (pw: string): boolean => {
+  if (pw.length < MIN_PASSWORD_LENGTH) return false;
+  const classes = [/[A-Z]/, /[a-z]/, /[0-9]/, /[^A-Za-z0-9]/].filter((re) =>
+    re.test(pw),
+  ).length;
+  return classes >= 3;
+};
+
+const readStoredPassword = (): string | undefined => {
+  try {
+    const v = window.localStorage.getItem(PASSWORD_STORAGE_KEY);
+    return v && isValidPassword(v) ? v : undefined; // old weak ones get replaced
+  } catch {
+    return undefined; // storage blocked (private mode, etc.)
+  }
+};
+
+const writeStoredPassword = (value: string) => {
+  try {
+    window.localStorage.setItem(PASSWORD_STORAGE_KEY, value);
+  } catch {
+    /* ignore: password still lives in memory for this session */
+  }
+};
+
+// Order: in-memory cache -> localStorage -> generate + save.
 let cachedPassword: string | undefined;
-const privateStoragePasswordProvider = async () =>
-  (cachedPassword ??=
-    window.prompt("Private-state password (16+ chars)") ?? "");
+
+const privateStoragePasswordProvider = async (): Promise<string> => {
+  if (cachedPassword) return cachedPassword;
+
+  const stored = readStoredPassword();
+  if (stored) return (cachedPassword = stored);
+
+  const fresh = generatePassword();
+  writeStoredPassword(fresh);
+  return (cachedPassword = fresh);
+};
 
 export const withPrivateState = <P = HtlcProviders>(
   base: BaseProviders,
